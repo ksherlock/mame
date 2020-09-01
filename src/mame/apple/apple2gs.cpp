@@ -76,6 +76,7 @@
 #include "machine/z80scc.h"
 #include "sound/es5503.h"
 #include "sound/spkrdev.h"
+#include "vgmwrite.h"
 
 #include "machine/applefdintf.h"
 #include "machine/iwm.h"
@@ -3840,6 +3841,7 @@ void apple2gs_state::sndglu_access(u64 clk)
 			if (ram)
 			{
 				m_docram[addr] = m_sndglu_xdata;
+				vgm_write(m_doc->get_vgm_idx(), 0x80, addr, m_sndglu_xdata);
 			}
 			else
 			{

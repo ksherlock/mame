@@ -46,6 +46,7 @@
 */
 
 #include "emu.h"
+#include "vgmwrite.h"
 #include "es5503.h"
 
 #include <cmath>
@@ -426,6 +427,11 @@ void es5503_device::device_start()
 	m_stream = stream_alloc(0, m_output_channels, m_output_rate);
 
 	m_timer = timer_alloc(FUNC(es5503_device::scan_tick), this);
+
+
+	m_vgm_idx = vgm_open(VGMC_ES5503, clock());
+	vgm_header_set(m_vgm_idx, 0x01, m_output_channels);
+	vgm_dump_sample_rom(m_vgm_idx, 0x01, memregion(DEVICE_SELF));
 }
 
 void es5503_device::update_rate()
@@ -557,6 +563,8 @@ u8 es5503_device::read(offs_t offset)
 void es5503_device::write(offs_t offset, u8 data)
 {
 	run_to(now_clock());
+
+	vgm_write(m_vgm_idx, 0x00, offset, data);
 
 	if (offset < 0xe0)
 	{
