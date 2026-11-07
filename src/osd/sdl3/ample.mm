@@ -2,6 +2,8 @@
 #ifdef SDLMAME_MACOSX
 
 #include "emu.h"
+#include "video.h"
+#include "sound.h"
 #include "natkeyboard.h"
 #include "dipty.h"
 #include "dinetwork.h"

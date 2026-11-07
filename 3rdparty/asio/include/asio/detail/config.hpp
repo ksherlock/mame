@@ -1614,7 +1614,7 @@
 #      endif // !defined(UNDER_CE)
 #     endif // defined(ASIO_WINDOWS)
 #    endif // (_MSVC_LANG >= 202002) && (__cpp_lib_atomic_wait >= 201907L)
-#   elif (__cplusplus >= 202002L) && (__cpp_lib_atomic_wait >= 201907L)
+#   elif (__cplusplus >= 202002L) && defined(__cpp_lib_atomic_wait) && (__cpp_lib_atomic_wait >= 201907L)
 #    if defined(__linux__)
 #     define ASIO_HAS_STD_ATOMIC_WAIT 1
 #    elif defined(__APPLE__)
