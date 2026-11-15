@@ -41,15 +41,15 @@ mame-universal: mame-arm64 mame-x64
 	lipo -create -output mame-universal mame-arm64 mame-x64
 
 mame-arm64:
-	make -j3 REGENIE=${REGENIE} SOURCES=${SOURCES} SDL_INI_PATH=. USE_VMNET_HELPER=1 USE_PCAP=0 \
-	SDL_FRAMEWORK_PATH="`pwd`/Frameworks" REGENIE=${REGENIE} ARCHOPTS="-DAMPLE -target arm64-apple-macos11" \
-	BUILDDIR=build-arm64 UNAME="Darwin arm64 arm" UNAME_M=arm64 UNAME_P=arm
+	make -j3 REGENIE=${REGENIE} SOURCES=${SOURCES} USE_VMNET_HELPER=1 USE_PCAP=0 \
+	REGENIE=${REGENIE} ARCHOPTS="-DAMPLE -target arm64-apple-macos11" \
+	BUILDDIR=build-arm64 UNAME="Darwin arm64 arm" UNAME_M=arm64 UNAME_P=arm OSD=mac
 	mv mame mame-arm64
 
 mame-x64:
-	make -j3 REGENIE=${REGENIE} SOURCES=${SOURCES} SDL_INI_PATH=. USE_VMNET_HELPER=1 USE_PCAP=0 \
-	SDL_FRAMEWORK_PATH="`pwd`/Frameworks" REGENIE=${REGENIE} ARCHOPTS="-DAMPLE -target x86_64-apple-macos10.14" \
-	BUILDDIR=build-x64 UNAME="Darwin x86_64 i386" UNAME_M=x86_64 UNAME_P=i386
+	make -j3 REGENIE=${REGENIE} SOURCES=${SOURCES} USE_VMNET_HELPER=1 USE_PCAP=0 \
+	REGENIE=${REGENIE} ARCHOPTS="-DAMPLE -target x86_64-apple-macos10.14" \
+	BUILDDIR=build-x64 UNAME="Darwin x86_64 i386" UNAME_M=x86_64 UNAME_P=i386 OSD=mac
 	mv mame mame-x64
 
 

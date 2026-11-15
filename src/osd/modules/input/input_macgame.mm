@@ -128,10 +128,16 @@ public:
 		m_state.buttons[BTN_Y] = [[pad buttonY] isPressed] ? 0x80 : 0x00;
 		m_state.buttons[BTN_LB] = [[pad leftShoulder] isPressed] ? 0x80 : 0x00;
 		m_state.buttons[BTN_RB] = [[pad rightShoulder] isPressed] ? 0x80 : 0x00;
-		m_state.buttons[BTN_LSB] = [[pad leftThumbstickButton] isPressed] ? 0x80 : 0x00;
-		m_state.buttons[BTN_RSB] = [[pad rightThumbstickButton] isPressed] ? 0x80 : 0x00;
-		m_state.buttons[BTN_OPTIONS] = [[pad buttonOptions] isPressed] ? 0x80 : 0x00;
-		m_state.buttons[BTN_MENU] = [[pad buttonMenu] isPressed] ? 0x80 : 0x00;
+		if (@available(macos 10.14.1, *))
+		{
+			m_state.buttons[BTN_LSB] = [[pad leftThumbstickButton] isPressed] ? 0x80 : 0x00;
+			m_state.buttons[BTN_RSB] = [[pad rightThumbstickButton] isPressed] ? 0x80 : 0x00;
+		}
+		if (@available(macOS 10.15, *))
+		{
+			m_state.buttons[BTN_OPTIONS] = [[pad buttonOptions] isPressed] ? 0x80 : 0x00;
+			m_state.buttons[BTN_MENU] = [[pad buttonMenu] isPressed] ? 0x80 : 0x00;
+		}
 		m_state.buttons[BTN_TOUCHPAD] = [m_touchpad isPressed] ? 0x80 : 0x00;
 		if (@available(macOS 11.0, *))
 		{
@@ -192,7 +198,10 @@ public:
 						return;
 					}
 
-					const char *name = [[element localizedName] UTF8String];
+					const char *name = nullptr;
+					if (@available(macOS 11.0, *))
+						[[element localizedName] UTF8String];
+
 					btnactual[slot] = device.add_item(
 							(name != nullptr) ? name : fallback,
 							std::string_view(),
@@ -208,8 +217,11 @@ public:
 		add_button([pad buttonY], "Y", BTN_Y);
 		add_button([pad leftShoulder], "LB", BTN_LB);
 		add_button([pad rightShoulder], "RB", BTN_RB);
-		add_button([pad leftThumbstickButton], "LSB", BTN_LSB);
-		add_button([pad rightThumbstickButton], "RSB", BTN_RSB);
+		if (@available(macOS 10.14.1, *))
+		{
+			add_button([pad leftThumbstickButton], "LSB", BTN_LSB);
+			add_button([pad rightThumbstickButton], "RSB", BTN_RSB);
+		}
 		if (@available(macOS 11.0, *))
 		{
 			add_button([pad buttonHome], "Guide", BTN_HOME);
@@ -225,7 +237,9 @@ public:
 						return;
 					}
 
-					const char *name = [[element localizedName] UTF8String];
+					const char *name = nullptr;
+					if (@available(macOS 11.0, *))
+						[[element localizedName] UTF8String];
 					btnactual[slot] = device.add_item(
 							(name != nullptr) ? name : fallback,
 							std::string_view(),
@@ -234,8 +248,11 @@ public:
 							&m_state.buttons[slot]);
 				};
 
-		add_fixed_button([pad buttonOptions], "Options", BTN_OPTIONS, ITEM_ID_SELECT);
-		add_fixed_button([pad buttonMenu], "Menu", BTN_MENU, ITEM_ID_START);
+		if (@available(macOS 15.0, *))
+		{
+			add_fixed_button([pad buttonOptions], "Options", BTN_OPTIONS, ITEM_ID_SELECT);
+			add_fixed_button([pad buttonMenu], "Menu", BTN_MENU, ITEM_ID_START);
+		}
 
 		// the D-pad becomes a hat switch
 		static const struct { input_item_id item; const char *name; } hatdefs[HAT_TOTAL] =
