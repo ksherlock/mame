@@ -129,7 +129,7 @@ protected:
 	unsigned m_mli_unit;
 
 	required_ioport m_sysconfig;
-	required_device<class g65816_device> m_maincpu;
+	required_device<class w65816_device> m_maincpu;
 	required_address_space m_space;
 };
 

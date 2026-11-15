@@ -1,7 +1,7 @@
 #include "emu.h"
 #include "emuopts.h"
 #include "corestr.h"
-#include "cpu/g65816/g65816.h"
+#include "cpu/m6502/w65816.h"
 
 #include "ample_host.h"
 
@@ -1450,7 +1450,7 @@ unsigned ample_host_device::fst_shutdown()
 }
 
 void ample_host_device::gsos_return(unsigned acc) {
-	unsigned p = m_maincpu->g65816_get_reg(g65816_device::G65816_P);
+	unsigned p = m_maincpu->state_int(W65816_P);
 	/* semi-simulate cmp #1 */
 	if (acc) {
 		p |= 1; // SEC
@@ -1459,13 +1459,13 @@ void ample_host_device::gsos_return(unsigned acc) {
 		p &= ~1; // CLC
 		p |= 2; // SEZ
 	}
-	m_maincpu->g65816_set_reg(g65816_device::G65816_P, p);
-	m_maincpu->g65816_set_reg(g65816_device::G65816_A, acc);
+	m_maincpu->set_state_int(W65816_P, p);
+	m_maincpu->set_state_int(W65816_A, acc);
 }
 
 void ample_host_device::mli_return(unsigned err) {
-	unsigned p = m_maincpu->g65816_get_reg(g65816_device::G65816_P);
-	unsigned a = m_maincpu->g65816_get_reg(g65816_device::G65816_A);
+	unsigned p = m_maincpu->state_int(W65816_P);
+	unsigned a = m_maincpu->state_int(W65816_A);
 	err &= 0xff;
 	/* semi-simulate cmp #1 */
 	if (err) {
@@ -1476,13 +1476,13 @@ void ample_host_device::mli_return(unsigned err) {
 		p |= 2; // SEZ
 	}
 	a = (a & 0xff00) | err;
-	m_maincpu->g65816_set_reg(g65816_device::G65816_P, p);
-	m_maincpu->g65816_set_reg(g65816_device::G65816_A, a);
+	m_maincpu->set_state_int(W65816_P, p);
+	m_maincpu->set_state_int(W65816_A, a);
 }
 
 std::string ample_host_device::fst_get_path1() {
 	std::string rv;
-	unsigned dp = m_maincpu->g65816_get_reg(g65816_device::G65816_D);
+	unsigned dp = m_maincpu->state_int(W65816_D);
 	unsigned flags = m_space->read_word(dp + dp_path_flag);
 	if (flags & (1 << 14)) {
 		uint32_t address = m_space->read_dword(dp + dp_path1_ptr) & 0xffffff;
@@ -1495,7 +1495,7 @@ std::string ample_host_device::fst_get_path1() {
 
 std::string ample_host_device::fst_get_path2() {
 	std::string rv;
-	unsigned dp = m_maincpu->g65816_get_reg(g65816_device::G65816_D);
+	unsigned dp = m_maincpu->state_int(W65816_D);
 	unsigned flags = m_space->read_word(dp + dp_path_flag);
 	if (flags & (1 << 6)) {
 		uint32_t address = m_space->read_dword(dp + dp_path2_ptr) & 0xffffff;
@@ -1522,7 +1522,7 @@ void ample_host_device::host_fst()
    * y = varies
    */
 
-	unsigned call = m_maincpu->g65816_get_reg(g65816_device::G65816_X);
+	unsigned call = m_maincpu->state_int(W65816_X);
 	unsigned terr = 0;
 
 	LOG("host fst: x=%04x\n", call);
@@ -1595,7 +1595,7 @@ void ample_host_device::host_fst()
 
       case 0x14: // close
       case 0x15: // flush
-      	e = fst_get_file_entry(m_maincpu->g65816_get_reg(g65816_device::G65816_Y));
+      	e = fst_get_file_entry(m_maincpu->state_int(W65816_Y));
       	if (!e) {
       		gsos_return(invalidRefNum);
       		return;
@@ -1608,7 +1608,7 @@ void ample_host_device::host_fst()
       case 0x17: // get mark
       case 0x18: // set eof
       case 0x19: // get eof
-      	e = fst_get_file_entry(m_maincpu->g65816_get_reg(g65816_device::G65816_Y));
+      	e = fst_get_file_entry(m_maincpu->state_int(W65816_Y));
       	if (!e) {
       		gsos_return(invalidRefNum);
       		return;
@@ -1620,7 +1620,7 @@ void ample_host_device::host_fst()
       	break;
 
       case 0x1c: // get dir entry
-      	e = fst_get_file_entry(m_maincpu->g65816_get_reg(g65816_device::G65816_Y));
+      	e = fst_get_file_entry(m_maincpu->state_int(W65816_Y));
       	if (!e) {
       		gsos_return(invalidRefNum);
       		return;
@@ -1751,7 +1751,7 @@ unsigned ample_host_device::fst_read(unsigned klass, file_entry &e)
 {
 	LOGMASKED(LOG_FST, "fst_read(%s)\n", e.path.c_str());
 
-	unsigned dp = m_maincpu->g65816_get_reg(g65816_device::G65816_D);
+	unsigned dp = m_maincpu->state_int(W65816_D);
 	uint32_t pb = m_space->read_dword(dp + dp_param_blk_ptr) & 0x00ffffff;
 
 	uint32_t data_buffer = 0;
@@ -1820,7 +1820,7 @@ unsigned ample_host_device::fst_write(unsigned klass, file_entry &e)
 
 	LOGMASKED(LOG_FST, "fst_write(%s)\n", e.path.c_str());
 
-	unsigned dp = m_maincpu->g65816_get_reg(g65816_device::G65816_D);
+	unsigned dp = m_maincpu->state_int(W65816_D);
 	uint32_t pb = m_space->read_dword(dp + dp_param_blk_ptr) & 0x00ffffff;
 
 	uint32_t data_buffer = 0;
@@ -1867,7 +1867,7 @@ unsigned ample_host_device::fst_get_eof(unsigned klass, file_entry &e)
 
 	LOGMASKED(LOG_FST, "fst_get_eof(%s)\n", e.path.c_str());
 
-	unsigned dp = m_maincpu->g65816_get_reg(g65816_device::G65816_D);
+	unsigned dp = m_maincpu->state_int(W65816_D);
 	uint32_t pb = m_space->read_dword(dp + dp_param_blk_ptr) & 0x00ffffff;
 
 	off_t eof = ::lseek(e.fd, 0, SEEK_END);
@@ -1886,7 +1886,7 @@ unsigned ample_host_device::fst_get_mark(unsigned klass, file_entry &e)
 
 	LOGMASKED(LOG_FST, "fst_get_mark(%s)\n", e.path.c_str());
 
-	unsigned dp = m_maincpu->g65816_get_reg(g65816_device::G65816_D);
+	unsigned dp = m_maincpu->state_int(W65816_D);
 	uint32_t pb = m_space->read_dword(dp + dp_param_blk_ptr) & 0x00ffffff;
 
 	if (klass) {
@@ -1905,7 +1905,7 @@ unsigned ample_host_device::fst_set_eof(unsigned klass, file_entry &e)
 
 	// if (BIT(m_sysconfig->read(), BIT_HOST_READ_ONLY) return drvrWrtProt;
 
-	unsigned dp = m_maincpu->g65816_get_reg(g65816_device::G65816_D);
+	unsigned dp = m_maincpu->state_int(W65816_D);
 	uint32_t pb = m_space->read_dword(dp + dp_param_blk_ptr) & 0x00ffffff;
 
 	unsigned base = 0;
@@ -1932,7 +1932,7 @@ unsigned ample_host_device::fst_set_mark(unsigned klass, file_entry &e)
 
 	LOGMASKED(LOG_FST, "fst_set_mark(%s)\n", e.path.c_str());
 
-	unsigned dp = m_maincpu->g65816_get_reg(g65816_device::G65816_D);
+	unsigned dp = m_maincpu->state_int(W65816_D);
 	uint32_t pb = m_space->read_dword(dp + dp_param_blk_ptr) & 0x00ffffff;
 
 	unsigned base = 0;
@@ -1957,7 +1957,7 @@ unsigned ample_host_device::fst_volume(unsigned klass) {
 
 	LOGMASKED(LOG_FST, "fst_volume()\n");
 
-	unsigned dp = m_maincpu->g65816_get_reg(g65816_device::G65816_D);
+	unsigned dp = m_maincpu->state_int(W65816_D);
 	uint32_t pb = m_space->read_dword(dp + dp_param_blk_ptr) & 0x00ffffff;
 
 	unsigned rv = 0;
@@ -1989,7 +1989,7 @@ unsigned ample_host_device::fst_get_dir_entry(unsigned klass, file_entry &e) {
 
 	LOGMASKED(LOG_FST, "fst_get_dir_entry(%s)\n", e.path.c_str());
 
-	unsigned dp = m_maincpu->g65816_get_reg(g65816_device::G65816_D);
+	unsigned dp = m_maincpu->state_int(W65816_D);
 	uint32_t pb = m_space->read_dword(dp + dp_param_blk_ptr) & 0x00ffffff;
 
 
@@ -2105,7 +2105,7 @@ unsigned ample_host_device::fst_judge_name(unsigned klass) {
 
 	if (klass == 0) return invalidClass;
 
-	unsigned dp = m_maincpu->g65816_get_reg(g65816_device::G65816_D);
+	unsigned dp = m_maincpu->state_int(W65816_D);
 	uint32_t pb = m_space->read_dword(dp + dp_param_blk_ptr) & 0x00ffffff;
 
 	unsigned pcount = m_space->read_word(pb);
@@ -2280,7 +2280,7 @@ unsigned ample_host_device::fst_open(unsigned klass, const std::string &path) {
 
 	LOGMASKED(LOG_FST, "fst_open(%s)\n", path.c_str());
 
-	unsigned dp = m_maincpu->g65816_get_reg(g65816_device::G65816_D);
+	unsigned dp = m_maincpu->state_int(W65816_D);
 	uint32_t pb = m_space->read_dword(dp + dp_param_blk_ptr) & 0x00ffffff;
 
 
@@ -2411,8 +2411,8 @@ unsigned ample_host_device::fst_open(unsigned klass, const std::string &path) {
 		cookie = std::distance(m_files.begin(), iter) + 1;
 	}
 
-	m_maincpu->g65816_set_reg(g65816_device::G65816_X, cookie);
-	m_maincpu->g65816_set_reg(g65816_device::G65816_Y, access); // actual access needed in fcr
+	m_maincpu->set_state_int(W65816_X, cookie);
+	m_maincpu->set_state_int(W65816_Y, access); // actual access needed in fcr
 	return rv;
 }
 
@@ -2483,7 +2483,7 @@ unsigned ample_host_device::fst_get_file_info(unsigned klass, const std::string 
 
 	LOGMASKED(LOG_FST, "fst_get_file_info(%s)\n", path.c_str());
 
-	unsigned dp = m_maincpu->g65816_get_reg(g65816_device::G65816_D);
+	unsigned dp = m_maincpu->state_int(W65816_D);
 	uint32_t pb = m_space->read_dword(dp + dp_param_blk_ptr) & 0x00ffffff;
 
 	struct file_info fi{};
@@ -2559,7 +2559,7 @@ unsigned ample_host_device::fst_create(unsigned klass, const std::string &path) 
 
 	if (BIT(m_sysconfig->read(), BIT_HOST_READ_ONLY)) return drvrWrtProt;
 
-	unsigned dp = m_maincpu->g65816_get_reg(g65816_device::G65816_D);
+	unsigned dp = m_maincpu->state_int(W65816_D);
 	uint32_t pb = m_space->read_dword(dp + dp_param_blk_ptr) & 0x00ffffff;
 
 	struct file_info fi {};
@@ -2737,7 +2737,7 @@ unsigned ample_host_device::fst_set_file_info(unsigned klass, const std::string 
 
 	if (BIT(m_sysconfig->read(), BIT_HOST_READ_ONLY)) return drvrWrtProt;
 
-	unsigned dp = m_maincpu->g65816_get_reg(g65816_device::G65816_D);
+	unsigned dp = m_maincpu->state_int(W65816_D);
 	uint32_t pb = m_space->read_dword(dp + dp_param_blk_ptr) & 0x00ffffff;
 
 	struct file_info fi{};
@@ -2837,8 +2837,8 @@ unsigned ample_host_device::fst_clear_backup(unsigned klass, const std::string &
 
 void ample_host_device::host_mli() {
 
-	unsigned s = m_maincpu->g65816_get_reg(g65816_device::G65816_S);
-	// unsigned p = m_maincpu->g65816_get_reg(g65816_device::G65816_P);
+	unsigned s = m_maincpu->state_int(W65816_S);
+	// unsigned p = m_maincpu->state_int(W65816_P);
 	unsigned rts = m_space->read_word(0x0100 | s + 1) + 1;
 	unsigned call = m_space->read_byte(rts);
 	unsigned dcb = m_space->read_word(rts + 1);
@@ -2854,7 +2854,7 @@ void ample_host_device::host_mli() {
 
 	if (pcount != mli_expected_pcount(call)) {
 		/* invalidPcount but let prodos deal with it */
-		m_maincpu->g65816_set_reg(g65816_device::G65816_PC, m_mli_vector);
+		m_maincpu->set_state_int(W65816_PC, m_mli_vector);
 		return;
 	}
 
@@ -3029,15 +3029,15 @@ void ample_host_device::host_mli() {
 		for (unsigned i = 0; i <16; ++i) {
 			m_space->write_byte(0x80 + i, m_mli_zp_save[i]);
 		}
-		m_maincpu->g65816_set_reg(g65816_device::G65816_PC, m_mli_rts + 3);
-		m_maincpu->g65816_set_reg(g65816_device::G65816_S, s + 2); // pop rts address.
+		m_maincpu->set_state_int(W65816_PC, m_mli_rts + 3);
+		m_maincpu->set_state_int(W65816_S, s + 2); // pop rts address.
 		return;
 	}
 
 
 	if (err == -1) {
 		/* let prodos handle it */
-		m_maincpu->g65816_set_reg(g65816_device::G65816_PC, m_mli_vector);
+		m_maincpu->set_state_int(W65816_PC, m_mli_vector);
 		return;
 	}
 
@@ -3070,7 +3070,7 @@ void ample_host_device::host_mli() {
 
 		/* replace the rts address */
 		m_space->write_word(0x0100 | s + 1, 0x0082);
-		m_maincpu->g65816_set_reg(g65816_device::G65816_PC, m_mli_vector);
+		m_maincpu->set_state_int(W65816_PC, m_mli_vector);
 		return;		
 	}
 
@@ -3104,8 +3104,8 @@ void ample_host_device::host_mli() {
 
 	if (err >= 0) {
 		/* we handled it */
-		m_maincpu->g65816_set_reg(g65816_device::G65816_PC, rts + 3);
-		m_maincpu->g65816_set_reg(g65816_device::G65816_S, s + 2); // pop rts address.
+		m_maincpu->set_state_int(W65816_PC, rts + 3);
+		m_maincpu->set_state_int(W65816_S, s + 2); // pop rts address.
 		mli_return(err);
 	}
 }
@@ -3468,7 +3468,7 @@ int ample_host_device::mli_set_prefix(unsigned dcb) {
 int ample_host_device::mli_set_prefix_tail(unsigned dcb) {
 	LOGMASKED(LOG_MLI, "mli_set_prefix_tail()\n");
 
-	unsigned acc = m_maincpu->g65816_get_reg(g65816_device::G65816_A) & 0xff;
+	unsigned acc = m_maincpu->state_int(W65816_A) & 0xff;
 	if (!acc) m_mli_prefix.clear();
 	return acc;
 }
@@ -3479,9 +3479,9 @@ void ample_host_device::host_print()
 	/* x:y is ptr to string to print, a is type of string */
 	/* 0 = cstring, 1 = pstring, 2 = gsosstring, $8000 is add \n */
 
-	const unsigned a = m_maincpu->g65816_get_reg(g65816_device::G65816_A);
-	const unsigned x = m_maincpu->g65816_get_reg(g65816_device::G65816_X);
-	const unsigned y = m_maincpu->g65816_get_reg(g65816_device::G65816_Y);
+	const unsigned a = m_maincpu->state_int(W65816_A);
+	const unsigned x = m_maincpu->state_int(W65816_X);
+	const unsigned y = m_maincpu->state_int(W65816_Y);
 
 	uint32_t address = (y << 16) | x;
 	unsigned type = a;
@@ -3496,9 +3496,9 @@ void ample_host_device::host_hexdump()
 {
 	/* x:y is ptr to memory, a is length */
 
-	const unsigned a = m_maincpu->g65816_get_reg(g65816_device::G65816_A);
-	const unsigned x = m_maincpu->g65816_get_reg(g65816_device::G65816_X);
-	const unsigned y = m_maincpu->g65816_get_reg(g65816_device::G65816_Y);
+	const unsigned a = m_maincpu->state_int(W65816_A);
+	const unsigned x = m_maincpu->state_int(W65816_X);
+	const unsigned y = m_maincpu->state_int(W65816_Y);
 
 	uint32_t address = (y << 16) | x;
 	unsigned count = a;
